@@ -779,6 +779,7 @@ function viewVerlaufList(){
   return ws.map(w=>`<details class="card"><summary><div class="between"><div><div class="ex-title">${esc(w.planName||'Training')}</div><div class="muted sm">${fmtDate(w.date)}${w.startedAt?` · ${hhmm(w.startedAt)} Uhr`:''}${w.backfilled?' · nachgetragen':''}${w.durationMin?` · ${fmtDur(w.durationMin)}`:''}${w.bodyweight!=null?` · ${fmtW(w.bodyweight)} kg KG`:''} · ${w.entries.length} ${w.entries.length===1?'Übung':'Übungen'} · ${setCount(w)} ${setCount(w)===1?'Satz':'Sätze'}</div></div><div style="text-align:right">${volume(w)>0||!cardioMin(w)?`<div style="font-weight:700">${fmtInt(volume(w))} kg</div><div class="muted sm">Volumen</div>`:`<div style="font-weight:700">${fmtW(cardioMin(w))} Min.</div><div class="muted sm">Cardio</div>`}</div></div></summary>
   <div class="hist-sets">${w.entries.map(e=>`<div><span>${esc(exName(e.exId,e.name))}</span><span>${e.sets.map(setStr).join(', ')}</span></div>`).join('')}</div>
   <div class="bf-grid" style="margin-top:10px"><label>Datum<input type="date" data-act="wdate" data-id="${w.id}" max="${today()}" value="${esc(w.date)}"></label><label>Start<input type="time" data-act="wtime" data-id="${w.id}" value="${w.startedAt?hhmm(w.startedAt):''}"></label><label>Dauer<span class="row"><input inputmode="numeric" pattern="[0-9]*" data-act="dur" data-id="${w.id}" value="${w.durationMin??''}" placeholder="–">Min.</span></label></div>
+  <label class="bw-in muted sm">Körpergewicht<input inputmode="decimal" data-act="wbw" data-id="${w.id}" value="${w.bodyweight!=null?fmtW(w.bodyweight):''}" placeholder="kg">kg</label>
   <div class="actions" style="margin-top:8px"><span class="grow"></span><button class="ghost sm danger" data-act="delw" data-id="${w.id}" data-confirm="1">Training löschen</button></div></details>`).join('');
 }
 const isActivePlan=p=>!p.inactive;
@@ -1014,6 +1015,9 @@ document.addEventListener('change',ev=>{
     case'atime':if(el.value){S.active.time=el.value;touchCore()}break;
     case'wdate':{const w=S.workouts.find(w=>w.id===id);if(!w||!el.value)break;if(el.value>today()){el.value=w.date;toast('Datum liegt in der Zukunft');break}
       const t=w.startedAt?hhmm(w.startedAt):'18:00';w.date=el.value;w.startedAt=atTime(w.date,t);w.finishedAt=w.startedAt+(w.durationMin||0)*60000;SOC.lb={};REV.key=null;touchWorkout(w);render();toast('Datum geändert');break}
+    case'wbw':{const w=S.workouts.find(w=>w.id===id);if(!w)break;const v=num(el.value);
+      if(el.value.trim()===''){w.bodyweight=null}else if(v==null||v<=20||v>=400){el.value=w.bodyweight!=null?fmtW(w.bodyweight):'';toast('Bitte ein gültiges Körpergewicht eingeben');break}else w.bodyweight=v;
+      REV.key=null;touchWorkout(w);render();toast(w.bodyweight!=null?'Körpergewicht gespeichert':'Körpergewicht entfernt');break}
     case'wtime':{const w=S.workouts.find(w=>w.id===id);if(!w||!el.value)break;w.startedAt=atTime(w.date,el.value);w.finishedAt=w.startedAt+(w.durationMin||0)*60000;touchWorkout(w);render();toast('Startzeit geändert');break}
     case'addex':if(el.value){S.active.entries.push({exId:el.value,uni:!!exById(el.value)?.uni||undefined,sets:defaultSets(el.value)});touchCore();render()}break;
     case'ppub':{const p=planById(id);if(!p)break;p.public=el.checked||undefined;touchCore();render();toast(p.public?`„${p.name}“ ist jetzt für deine Gruppen sichtbar 🌍`:`„${p.name}“ ist wieder privat`);break}
